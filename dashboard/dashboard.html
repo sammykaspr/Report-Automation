@@ -1,0 +1,2520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manufacturing Analytics Dashboard</title>
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* ... (all existing styles remain exactly the same) ... */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --bg-primary: #0a0e27;
+            --bg-secondary: #141829;
+            --bg-tertiary: #1a1f3a;
+            --bg-card: #1e2337;
+            --border-color: #2a2f4a;
+            --text-primary: #e4e7eb;
+            --text-secondary: #9ca3af;
+            --text-muted: #6b7280;
+            --accent-primary: #3b82f6;
+            --accent-secondary: #0ea5e9;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --info: #06b6d4;
+            --grade-a: #10b981;
+            --grade-b: #22c55e;
+            --grade-c: #eab308;
+            --grade-d: #f97316;
+            --grade-f: #ef4444;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 1920px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+        
+        header {
+            background: var(--bg-card);
+            padding: 24px 32px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: linear-gradient(180deg, var(--accent-primary), var(--accent-secondary));
+        }
+        
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        
+        h1 {
+            color: var(--text-primary);
+            font-size: 24px;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+        }
+        
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--bg-secondary);
+            padding: 10px 18px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+        
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--danger);
+            position: relative;
+        }
+        
+        .status-dot.connected {
+            background: var(--success);
+        }
+        
+        .status-dot.connected::after {
+            content: '';
+            position: absolute;
+            top: -4px;
+            left: -4px;
+            right: -4px;
+            bottom: -4px;
+            border-radius: 50%;
+            border: 2px solid var(--success);
+            animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        @keyframes pulse-ring {
+            0% {
+                opacity: 1;
+                transform: scale(0.8);
+            }
+            100% {
+                opacity: 0;
+                transform: scale(1.4);
+            }
+        }
+        
+        .status-text {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+        
+        .update-info {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-left: 12px;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        
+        .btn {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            font-family: inherit;
+        }
+        
+        .btn:hover:not(:disabled) {
+            background: var(--bg-tertiary);
+            border-color: var(--accent-primary);
+            transform: translateY(-1px);
+        }
+        
+        .btn:active:not(:disabled) {
+            transform: translateY(0);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .btn-primary {
+            background: var(--accent-primary);
+            border-color: var(--accent-primary);
+            color: white;
+        }
+        
+        .btn-primary:hover:not(:disabled) {
+            background: #2563eb;
+            border-color: #2563eb;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+        
+        .btn-secondary {
+            background: #8b5cf6;
+            border-color: #8b5cf6;
+            color: white;
+        }
+        
+        .btn-secondary:hover:not(:disabled) {
+            background: #7c3aed;
+            border-color: #7c3aed;
+            box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+        }
+        
+        select {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        select:hover {
+            border-color: var(--accent-primary);
+        }
+        
+        select:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        .auto-refresh-toggle {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+        
+        .auto-refresh-toggle input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+        
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+        
+        @media (min-width: 1400px) {
+            .main-grid {
+                grid-template-columns: 1fr 420px;
+            }
+        }
+        
+        @media (min-width: 1800px) {
+            .main-grid {
+                grid-template-columns: 1fr 480px;
+            }
+        }
+        
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        
+        .kpi-grid-secondary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+        }
+        
+        @media (min-width: 1600px) {
+            .kpi-grid,
+            .kpi-grid-secondary {
+                grid-template-columns: repeat(5, 1fr);
+            }
+        }
+        
+        .kpi-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 24px;
+            border-radius: 12px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, var(--accent-primary), transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .kpi-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--accent-primary);
+            box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.4);
+        }
+        
+        .kpi-card:hover::before {
+            opacity: 1;
+        }
+        
+        .kpi-card:nth-child(1) { --card-color: var(--accent-primary); }
+        .kpi-card:nth-child(2) { --card-color: var(--danger); }
+        .kpi-card:nth-child(3) { --card-color: var(--success); }
+        .kpi-card:nth-child(4) { --card-color: var(--warning); }
+        .kpi-card.ml-card { --card-color: var(--info); }
+        .kpi-card.tenant-card { --card-color: #8b5cf6; }
+        .kpi-card.dl-card { --card-color: #06b6d4; }
+        
+        .kpi-card.secondary:nth-child(1) { --card-color: #8b5cf6; }
+        .kpi-card.secondary:nth-child(2) { --card-color: #06b6d4; }
+        .kpi-card.secondary:nth-child(3) { --card-color: #10b981; }
+        .kpi-card.secondary:nth-child(4) { --card-color: #f59e0b; }
+        .kpi-card.secondary:nth-child(5) { --card-color: #ec4899; }
+        
+        .kpi-label {
+            color: var(--text-muted);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            margin-bottom: 12px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .kpi-value {
+            font-size: 36px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+            line-height: 1;
+            background: linear-gradient(135deg, var(--card-color), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .kpi-value-sm {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+            line-height: 1;
+            background: linear-gradient(135deg, var(--card-color), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .kpi-subtitle {
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-weight: 400;
+        }
+        
+        /* Live Machine Status */
+        .live-machines-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+        
+        .live-machines-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .live-machines-header h3 {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        
+        .live-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid var(--success);
+            color: var(--success);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .live-pulse {
+            width: 6px;
+            height: 6px;
+            background: var(--success);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        
+        .machine-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 12px;
+        }
+        
+        .machine-item {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s;
+        }
+        
+        .machine-item.live {
+            border-color: var(--success);
+            background: rgba(16, 185, 129, 0.05);
+        }
+        
+        .machine-item.warning {
+            border-color: var(--warning);
+            background: rgba(245, 158, 11, 0.05);
+        }
+        
+        .machine-info {
+            flex: 1;
+        }
+        
+        .machine-name {
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+            font-size: 14px;
+        }
+        
+        .machine-stats {
+            font-size: 12px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+        
+        .machine-status {
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .machine-status.operational {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+        }
+        
+        .machine-status.warning {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--warning);
+        }
+        
+        /* AI Insights Panel */
+        .ai-insights-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+            height: fit-content;
+        }
+        
+        @media (min-width: 1400px) {
+            .ai-insights-panel {
+                position: sticky;
+                top: 24px;
+                max-height: calc(100vh - 48px);
+                overflow-y: auto;
+            }
+        }
+        
+        .ai-insights-panel::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .ai-insights-panel::-webkit-scrollbar-track {
+            background: var(--bg-secondary);
+            border-radius: 3px;
+        }
+        
+        .ai-insights-panel::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 3px;
+        }
+        
+        .ai-insights-panel::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-primary);
+        }
+        
+        .ai-insights-panel h2 {
+            color: var(--text-primary);
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        /* Tabs Styling */
+        .ai-tabs {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
+        
+        .tabs-header {
+            display: flex;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            padding: 4px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border-color);
+        }
+        
+        .tab-btn {
+            flex: 1;
+            padding: 10px 12px;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        
+        .tab-btn:hover {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--accent-primary);
+        }
+        
+        .tab-btn.active {
+            background: var(--accent-primary);
+            color: white;
+            box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+        }
+        
+        .tab-content {
+            display: none;
+            flex: 1;
+            overflow-y: auto;
+            min-height: 0;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* Summary Tab */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        
+        .summary-item {
+            background: var(--bg-secondary);
+            padding: 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+        
+        .summary-item h4 {
+            color: var(--text-muted);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        
+        .summary-value {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+        
+        .summary-value.danger { color: var(--danger); }
+        .summary-value.warning { color: var(--warning); }
+        .summary-value.success { color: var(--success); }
+        .summary-value.info { color: var(--info); }
+        
+        .summary-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        
+        /* Recommendations Tab */
+        .recommendations-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .insight-card {
+            background: var(--bg-secondary);
+            border-left: 3px solid var(--accent-primary);
+            padding: 16px;
+            border-radius: 8px;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .insight-card:hover {
+            background: var(--bg-tertiary);
+            transform: translateX(4px);
+            border-left-color: var(--accent-secondary);
+        }
+        
+        .insight-priority {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 10px;
+        }
+        
+        .priority-high { 
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--danger);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+        
+        .priority-medium { 
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--warning);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+        
+        .priority-low { 
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--success);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+        
+        .insight-message {
+            font-size: 14px;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+            font-weight: 500;
+            line-height: 1.5;
+        }
+        
+        .insight-action {
+            font-size: 12px;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+        
+        /* Analysis Tab */
+        .analysis-content {
+            white-space: pre-wrap;
+            font-size: 13px;
+            line-height: 1.7;
+            color: var(--text-secondary);
+            padding: 16px;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .analysis-content strong {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+        
+        /* Insights Header */
+        .insights-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .risk-badge {
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .risk-high {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--danger);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+        
+        .risk-medium {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--warning);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+        
+        .risk-low {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--success);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+        
+        .risk-critical {
+            background: rgba(220, 38, 38, 0.15);
+            color: #dc2626;
+            border: 1px solid rgba(220, 38, 38, 0.3);
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-secondary);
+        }
+        
+        .empty-state p {
+            margin-top: 12px;
+            font-size: 14px;
+        }
+        
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--border-color);
+            border-top-color: var(--accent-primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Charts */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+        
+        @media (min-width: 1200px) {
+            .charts-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        .chart-container {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+        }
+        
+        .chart-container h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 20px;
+        }
+        
+        canvas {
+            max-height: 400px;
+        }
+        
+        /* ML Chart - Full Width */
+        .chart-container.ml-chart,
+        .chart-container.dl-chart,
+        .chart-container.forecast-chart {
+            grid-column: 1 / -1;
+        }
+        
+        .success-message, .error-message {
+            padding: 12px 20px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 14px;
+            font-weight: 500;
+            animation: slideIn 0.3s ease;
+        }
+        
+        .success-message {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid var(--success);
+            color: var(--success);
+        }
+        
+        .error-message {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid var(--danger);
+            color: var(--danger);
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* NEW: Tenant Management Styles */
+        .tenant-management {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+        
+        .tenant-management-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .tenant-management-header h3 {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        
+        .tenant-stats {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        
+        .tenant-stat-card {
+            background: var(--bg-secondary);
+            padding: 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            flex: 1;
+            text-align: center;
+        }
+        
+        .tenant-stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+            background: linear-gradient(135deg, #8b5cf6, #06b6d4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .tenant-stat-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .tenants-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 16px;
+        }
+        
+        .tenant-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+            transition: all 0.2s;
+        }
+        
+        .tenant-card:hover {
+            border-color: #8b5cf6;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+        }
+        
+        .tenant-card.active {
+            border-color: var(--success);
+        }
+        
+        .tenant-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        
+        .tenant-name {
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 16px;
+        }
+        
+        .tenant-id {
+            font-size: 12px;
+            color: var(--text-muted);
+            background: var(--bg-tertiary);
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+        
+        .tenant-details {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin-bottom: 16px;
+        }
+        
+        .tenant-details p {
+            margin-bottom: 4px;
+        }
+        
+        .tenant-actions {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+        }
+        
+        .tenant-action-btn {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .tenant-action-btn:hover {
+            background: rgba(139, 92, 246, 0.1);
+            border-color: #8b5cf6;
+            color: #8b5cf6;
+        }
+        
+        /* NEW: Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(4px);
+        }
+        
+        .modal {
+            background: var(--bg-card);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: modalSlideIn 0.3s ease;
+        }
+        
+        @keyframes modalSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .modal-header {
+            padding: 24px 24px 16px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .modal-header h3 {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 20px;
+            cursor: pointer;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+        }
+        
+        .modal-close:hover {
+            background: var(--bg-secondary);
+            color: var(--danger);
+        }
+        
+        .modal-body {
+            padding: 24px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px 16px;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 14px;
+        }
+        
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        
+        .modal-footer {
+            padding: 16px 24px 24px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+        
+        /* NEW: DL Forecast Styles */
+        .dl-forecast-container {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+        
+        .forecast-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .forecast-header h3 {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        
+        .forecast-models {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .model-badge {
+            background: rgba(6, 182, 212, 0.1);
+            border: 1px solid #06b6d4;
+            color: #06b6d4;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .forecast-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        
+        .forecast-stat {
+            background: var(--bg-secondary);
+            padding: 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            text-align: center;
+        }
+        
+        .forecast-stat-value {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+        
+        .forecast-stat-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-left">
+                <h1>Manufacturing Analytics Dashboard</h1>
+                <div class="status-indicator">
+                    <div class="status-dot" id="statusDot"></div>
+                    <span class="status-text" id="statusText">Connecting...</span>
+                </div>
+                <span class="update-info" id="updateInfo">Initializing...</span>
+            </div>
+            <select id="tenantSelector" style="display: none;" onchange="handleTenantChange()">
+                <option value="default">Default Tenant</option>
+            </select>
+        </header>
+
+        <div class="controls">
+            <select id="timeRange" onchange="handleTimeRangeChange()">
+                <option value="1">Last 24 Hours</option>
+                <option value="7">Last 7 Days</option>
+                <option value="14">Last 14 Days</option>
+                <option value="30" selected>Last 30 Days</option>
+            </select>
+            <button class="btn btn-primary" onclick="getAIInsights()">Generate AI Insights</button>
+            <button class="btn btn-secondary" onclick="showTenantModal()">Manage Tenants</button>
+            <button class="btn" onclick="generateDLForecast()">Run DL Forecast</button>
+            <button class="btn" onclick="downloadReport()">Download Report</button>
+            <button class="btn" onclick="refreshDashboard()">Refresh Dashboard</button>
+            <label class="auto-refresh-toggle">
+                <input type="checkbox" id="autoRefreshToggle" checked>
+                <span>Auto-refresh (2 min)</span>
+            </label>
+        </div>
+
+        <div class="main-grid">
+            <div>
+                <!-- First row of KPIs -->
+                <div class="kpi-grid" id="kpiGrid">
+                    <div class="kpi-card">
+                        <div class="kpi-label">Total Production</div>
+                        <div class="kpi-value" id="totalProduction">--</div>
+                        <div class="kpi-subtitle">Units produced this period</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Defect Rate</div>
+                        <div class="kpi-value" id="defectRate">--%</div>
+                        <div class="kpi-subtitle">Quality control metrics</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Machine Efficiency</div>
+                        <div class="kpi-value" id="efficiency">--%</div>
+                        <div class="kpi-subtitle">Operational performance</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Downtime</div>
+                        <div class="kpi-value" id="downtime">-- min</div>
+                        <div class="kpi-subtitle">Total machine downtime</div>
+                    </div>
+                    <div class="kpi-card ml-card">
+                        <div class="kpi-label">ML Prediction</div>
+                        <div class="kpi-value" id="mlPrediction">--</div>
+                        <div class="kpi-subtitle">AI-driven forecast</div>
+                    </div>
+                </div>
+                
+                <!-- Second row of KPIs -->
+                <div class="kpi-grid-secondary" id="kpiGridSecondary">
+                    <div class="kpi-card secondary">
+                        <div class="kpi-label">Avg Daily Output</div>
+                        <div class="kpi-value-sm" id="avgDailyOutput">--</div>
+                        <div class="kpi-subtitle">Average units per day</div>
+                    </div>
+                    <div class="kpi-card secondary">
+                        <div class="kpi-label">Top Machine</div>
+                        <div class="kpi-value-sm" id="topMachineKpi">--</div>
+                        <div class="kpi-subtitle">Highest performing machine</div>
+                    </div>
+                    <div class="kpi-card secondary">
+                        <div class="kpi-label">Performance Grade</div>
+                        <div class="kpi-value-sm" id="performanceGradeKpi">--</div>
+                        <div class="kpi-subtitle">Overall system rating</div>
+                    </div>
+                    <div class="kpi-card tenant-card">
+                        <div class="kpi-label">Active Tenants</div>
+                        <div class="kpi-value-sm" id="activeTenants">--</div>
+                        <div class="kpi-subtitle">Plants/Factories</div>
+                    </div>
+                    <div class="kpi-card dl-card">
+                        <div class="kpi-label">DL Confidence</div>
+                        <div class="kpi-value-sm" id="dlConfidence">--%</div>
+                        <div class="kpi-subtitle">Deep Learning Model</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="ai-insights-panel">
+                <div class="insights-header">
+                    <h2>AI Insights</h2>
+                    <div id="riskBadge" class="risk-badge" style="display: none;">--</div>
+                </div>
+                <div id="aiInsightsContent">
+                    <div class="empty-state">
+                        <p>Click "Generate AI Insights" to analyze current data</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- NEW: Tenant Management Section -->
+        <div class="tenant-management" id="tenantManagement" style="display: none;">
+            <div class="tenant-management-header">
+                <h3>Tenant Management</h3>
+                <button class="btn btn-secondary" onclick="showCreateTenantModal()">
+                    + Create New Tenant
+                </button>
+            </div>
+            <div class="tenant-stats" id="tenantStats">
+                <!-- Will be populated by JavaScript -->
+            </div>
+            <div class="tenants-list" id="tenantsList">
+                <!-- Will be populated by JavaScript -->
+            </div>
+        </div>
+        
+        <!-- Live Machine Status -->
+        <div class="live-machines-section">
+            <div class="live-machines-header">
+                <h3>Live Machine Status</h3>
+                <div class="live-badge">
+                    <span class="live-pulse"></span>
+                    <span id="liveUpdateTime">LIVE</span>
+                </div>
+            </div>
+            <div class="machine-grid" id="machineList">
+                <p style="color: var(--text-secondary); text-align: center; grid-column: 1 / -1;">Loading machine data...</p>
+            </div>
+        </div>
+        
+        <!-- NEW: DL Forecast Section -->
+        <div class="dl-forecast-container" id="dlForecastContainer" style="display: none;">
+            <div class="forecast-header">
+                <h3>Deep Learning Forecast</h3>
+                <div class="forecast-models">
+                    <span class="model-badge">LSTM</span>
+                    <span class="model-badge">Prophet</span>
+                    <span class="model-badge">Ensemble</span>
+                </div>
+            </div>
+            <div class="forecast-stats" id="forecastStats">
+                <!-- Will be populated by JavaScript -->
+            </div>
+            <div class="chart-container forecast-chart">
+                <canvas id="forecastChart"></canvas>
+            </div>
+        </div>
+        
+        <!-- Charts Section -->
+        <div class="charts-grid">
+            <div class="chart-container">
+                <h3>Production Trend</h3>
+                <canvas id="productionChart"></canvas>
+            </div>
+            <div class="chart-container">
+                <h3>Machine Performance</h3>
+                <canvas id="machineChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- NEW: Modal for Creating Tenant -->
+    <div class="modal-overlay" id="createTenantModal" style="display: none;">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Create New Tenant</h3>
+                <button class="modal-close" onclick="closeCreateTenantModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="tenantId">Tenant ID (Unique)</label>
+                    <input type="text" id="tenantId" placeholder="e.g., plant_chicago">
+                </div>
+                <div class="form-group">
+                    <label for="tenantName">Tenant Name</label>
+                    <input type="text" id="tenantName" placeholder="e.g., Chicago Manufacturing Plant">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="plantLocation">Plant Location</label>
+                        <input type="text" id="plantLocation" placeholder="e.g., Chicago, IL, USA">
+                    </div>
+                    <div class="form-group">
+                        <label for="timezone">Timezone</label>
+                        <select id="timezone">
+                            <option value="UTC">UTC</option>
+                            <option value="America/Chicago">America/Chicago</option>
+                            <option value="America/New_York">America/New_York</option>
+                            <option value="Europe/London">Europe/London</option>
+                            <option value="Asia/Tokyo">Asia/Tokyo</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="tenantConfig">Configuration (JSON)</label>
+                    <textarea id="tenantConfig" rows="4" placeholder='{"key": "value"}'></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" onclick="closeCreateTenantModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="createTenant()">Create Tenant</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NEW: Modal for Tenant Details -->
+    <div class="modal-overlay" id="tenantDetailsModal" style="display: none;">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="tenantDetailsTitle">Tenant Details</h3>
+                <button class="modal-close" onclick="closeTenantDetailsModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Tenant ID</label>
+                    <input type="text" id="detailsTenantId" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Tenant Name</label>
+                    <input type="text" id="detailsTenantName" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Plant Location</label>
+                    <input type="text" id="detailsPlantLocation" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Timezone</label>
+                    <input type="text" id="detailsTimezone" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Created At</label>
+                    <input type="text" id="detailsCreatedAt" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Status</label>
+                    <input type="text" id="detailsStatus" readonly>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" onclick="closeTenantDetailsModal()">Close</button>
+                <button class="btn btn-primary" onclick="switchToTenant()">Switch to this Tenant</button>
+                <button class="btn btn-secondary" onclick="migrateLegacyData()">Migrate Legacy Data</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin.replace(':8080', ':8000');
+        let ws = null;
+        let productionChart = null;
+        let machineChart = null;
+        let forecastChart = null;
+        let refreshTimer = null;
+        let countdownInterval = null;
+        let autoRefreshEnabled = true;
+        let currentTenant = 'default';
+        let tenants = [];
+        
+        const REFRESH_INTERVAL = 120000; // 2 minutes
+        
+        // Track cumulative production
+        let dailyProductionAccumulator = {
+            machines: {},
+            lastReset: new Date().toDateString()
+        };
+
+        // Initialize WebSocket
+        function connectWebSocket() {
+            try {
+                ws = new WebSocket(`${API_BASE.replace('http', 'ws')}/ws`);
+                
+                ws.onopen = () => {
+                    console.log('WebSocket connected');
+                    updateConnectionStatus(true);
+                };
+                
+                ws.onmessage = (event) => {
+                    try {
+                        const message = JSON.parse(event.data);
+                        
+                        if (message.type === 'live_update' && message.data) {
+                            handleLiveUpdate(message.data);
+                        }
+                    } catch (e) {
+                        console.error('Error parsing WebSocket message:', e);
+                    }
+                };
+                
+                ws.onerror = (error) => {
+                    console.error('WebSocket error:', error);
+                    updateConnectionStatus(false);
+                };
+                
+                ws.onclose = () => {
+                    console.log('WebSocket disconnected, reconnecting...');
+                    updateConnectionStatus(false);
+                    setTimeout(connectWebSocket, 5000);
+                };
+            } catch (error) {
+                console.error('Failed to establish WebSocket connection:', error);
+                updateConnectionStatus(false);
+            }
+        }
+
+        function updateConnectionStatus(connected) {
+            const dot = document.getElementById('statusDot');
+            const text = document.getElementById('statusText');
+            
+            if (connected) {
+                dot.classList.add('connected');
+                text.textContent = 'Connected';
+            } else {
+                dot.classList.remove('connected');
+                text.textContent = 'Disconnected';
+            }
+        }
+
+        function handleLiveUpdate(liveData) {
+            console.log('Received live update:', liveData);
+            
+            if (!autoRefreshEnabled) {
+                console.log('Auto-refresh disabled - ignoring live update');
+                return;
+            }
+            
+            const today = new Date().toDateString();
+            if (dailyProductionAccumulator.lastReset !== today) {
+                dailyProductionAccumulator.machines = {};
+                dailyProductionAccumulator.lastReset = today;
+            }
+            
+            if (liveData && Array.isArray(liveData)) {
+                liveData.forEach(record => {
+                    const machineId = record.machine_id;
+                    
+                    if (!dailyProductionAccumulator.machines[machineId]) {
+                        dailyProductionAccumulator.machines[machineId] = {
+                            units: 0,
+                            defects: 0,
+                            downtime: 0
+                        };
+                    }
+                    
+                    dailyProductionAccumulator.machines[machineId].units += record.units_produced || 0;
+                    dailyProductionAccumulator.machines[machineId].defects += record.defective_units || 0;
+                    dailyProductionAccumulator.machines[machineId].downtime += record.downtime_min || 0;
+                });
+                
+                updateProductionChartWithAccumulatedData();
+            }
+            
+            const timeElement = document.getElementById('liveUpdateTime');
+            timeElement.textContent = `Updated ${new Date().toLocaleTimeString()}`;
+            
+            updateLiveMachines(liveData);
+        }
+
+        function updateLiveMachines(machines) {
+            const container = document.getElementById('machineList');
+            
+            if (!machines || machines.length === 0) {
+                container.innerHTML = '<p style="color: var(--text-secondary); text-align: center; grid-column: 1 / -1;">No live machine data available</p>';
+                return;
+            }
+            
+            container.innerHTML = machines.map(machine => {
+                const yieldRate = machine.units_produced > 0 
+                    ? ((machine.units_produced - machine.defective_units) / machine.units_produced * 100).toFixed(1)
+                    : 0;
+                
+                const status = machine.downtime_min > 30 ? 'warning' : 'operational';
+                const itemClass = machine.downtime_min > 30 ? 'machine-item warning' : 'machine-item live';
+                
+                return `
+                    <div class="${itemClass}">
+                        <div class="machine-info">
+                            <div class="machine-name">${machine.machine_id}</div>
+                            <div class="machine-stats">
+                                <div>Units: ${machine.units_produced} | Defects: ${machine.defective_units}</div>
+                                <div>Yield: ${yieldRate}% | Downtime: ${machine.downtime_min} min</div>
+                            </div>
+                        </div>
+                        <div class="machine-status ${status}">
+                            ${status === 'operational' ? 'Running' : 'High Downtime'}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function updateProductionChartWithAccumulatedData() {
+            if (!productionChart) return;
+            
+            const machines = Object.keys(dailyProductionAccumulator.machines);
+            if (machines.length === 0) return;
+            
+            let totalUnits = 0;
+            let totalDefects = 0;
+            
+            machines.forEach(machineId => {
+                totalUnits += dailyProductionAccumulator.machines[machineId].units;
+                totalDefects += dailyProductionAccumulator.machines[machineId].defects;
+            });
+            
+            const now = new Date();
+            const timeLabel = now.toLocaleTimeString();
+            
+            if (!productionChart.data.datasets[0].data || productionChart.data.datasets[0].data.length === 0) {
+                productionChart.data.labels = [timeLabel];
+                productionChart.data.datasets[0].data = [totalUnits];
+                if (productionChart.data.datasets[1]) {
+                    productionChart.data.datasets[1].data = [totalDefects];
+                }
+            } else {
+                productionChart.data.labels.push(timeLabel);
+                productionChart.data.datasets[0].data.push(totalUnits);
+                if (productionChart.data.datasets[1]) {
+                    productionChart.data.datasets[1].data.push(totalDefects);
+                }
+                
+                const maxPoints = 20;
+                if (productionChart.data.labels.length > maxPoints) {
+                    productionChart.data.labels = productionChart.data.labels.slice(-maxPoints);
+                    productionChart.data.datasets.forEach(dataset => {
+                        dataset.data = dataset.data.slice(-maxPoints);
+                    });
+                }
+            }
+            
+            productionChart.update('none');
+        }
+
+        async function loadDashboardData() {
+            try {
+                console.log('Loading dashboard data...');
+                const days = document.getElementById('timeRange').value;
+                
+                const [prodResponse, kpiResponse, machineResponse, mlResponse] = await Promise.allSettled([
+                    fetch(`${API_BASE}/api/production?days=${days}`),
+                    fetch(`${API_BASE}/api/kpis?days=${days}`),
+                    fetch(`${API_BASE}/api/machines?days=${days}`),
+                    fetch(`${API_BASE}/api/ml/prediction?days=${days}`)
+                ]);
+
+                let prodData = [];
+                if (prodResponse.status === 'fulfilled' && prodResponse.value.ok) {
+                    prodData = await prodResponse.value.json();
+                }
+
+                let kpiData = {};
+                if (kpiResponse.status === 'fulfilled' && kpiResponse.value.ok) {
+                    kpiData = await kpiResponse.value.json();
+                }
+
+                let machineData = [];
+                if (machineResponse.status === 'fulfilled' && machineResponse.value.ok) {
+                    machineData = await machineResponse.value.json();
+                }
+
+                let mlData = null;
+                if (mlResponse.status === 'fulfilled' && mlResponse.value.ok) {
+                    mlData = await mlResponse.value.json();
+                }
+
+                updateKPIs(kpiData, machineData, mlData);
+                updateCharts(prodData, machineData, mlData);
+                
+                console.log('Dashboard data loaded successfully');
+                
+            } catch (error) {
+                console.error('Error loading dashboard data:', error);
+                showMessage('Failed to load dashboard data', 'error');
+            }
+        }
+
+        function updateKPIs(kpiData, machineData, mlData) {
+            // Primary KPIs
+            document.getElementById('totalProduction').textContent = (kpiData.total_units || 0).toLocaleString();
+            document.getElementById('defectRate').textContent = `${(kpiData.defect_rate || 0).toFixed(2)}%`;
+            document.getElementById('efficiency').textContent = `${(kpiData.efficiency || 0).toFixed(1)}%`;
+            document.getElementById('downtime').textContent = `${(kpiData.total_downtime || 0).toFixed(0)} min`;
+            
+            if (mlData && mlData.predicted_downtime_next_shift !== undefined) {
+                document.getElementById('mlPrediction').textContent = `${mlData.predicted_downtime_next_shift.toFixed(1)} min`;
+            } else {
+                document.getElementById('mlPrediction').textContent = '--';
+            }
+            
+            // Secondary KPIs
+            const avgDaily = kpiData.total_units && kpiData.report_date ? 
+                (kpiData.total_units / parseInt(document.getElementById('timeRange').value)).toFixed(0) : '--';
+            document.getElementById('avgDailyOutput').textContent = avgDaily;
+            
+            if (machineData && machineData.length > 0) {
+                const topMachine = machineData.reduce((max, m) => 
+                    m.units_produced > max.units_produced ? m : max
+                );
+                document.getElementById('topMachineKpi').textContent = topMachine.machine_id;
+            }
+            
+            const yieldPct = kpiData.yield_percentage || 0;
+            let grade = 'F';
+            if (yieldPct >= 98) grade = 'A';
+            else if (yieldPct >= 95) grade = 'B';
+            else if (yieldPct >= 90) grade = 'C';
+            else if (yieldPct >= 85) grade = 'D';
+            document.getElementById('performanceGradeKpi').textContent = grade;
+            
+            // Tenant stats (will be updated by loadTenants)
+            document.getElementById('activeTenants').textContent = tenants.filter(t => t.is_active).length;
+            
+            // DL Confidence (placeholder - will be updated by DL forecast)
+            document.getElementById('dlConfidence').textContent = '--';
+        }
+
+        function updateCharts(prodData, machineData, mlData) {
+            // Production chart
+            if (prodData && prodData.length > 0) {
+                const dates = [...new Set(prodData.map(d => d.production_date))].slice(-10).reverse();
+                const unitsPerDay = dates.map(date => 
+                    prodData.filter(d => d.production_date === date)
+                        .reduce((sum, d) => sum + d.units_produced, 0)
+                );
+                
+                if (productionChart) {
+                    productionChart.data.labels = dates;
+                    productionChart.data.datasets[0].data = unitsPerDay;
+                    productionChart.update('none');
+                } else {
+                    const ctx1 = document.getElementById('productionChart').getContext('2d');
+                    productionChart = new Chart(ctx1, {
+                        type: 'line',
+                        data: {
+                            labels: dates,
+                            datasets: [{
+                                label: 'Units Produced',
+                                data: unitsPerDay,
+                                borderColor: '#3b82f6',
+                                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                                tension: 0.4,
+                                fill: true,
+                                borderWidth: 2,
+                                pointRadius: 4
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: true,
+                            animation: { duration: 500 },
+                            plugins: {
+                                legend: { display: false }
+                            },
+                            scales: {
+                                y: { 
+                                    beginAtZero: true,
+                                    grid: { color: '#2a2f4a' },
+                                    ticks: { color: '#9ca3af' }
+                                },
+                                x: { 
+                                    grid: { display: false },
+                                    ticks: { color: '#9ca3af' }
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+            
+            // Machine chart
+            if (machineData && machineData.length > 0) {
+                if (machineChart) {
+                    machineChart.data.labels = machineData.map(m => m.machine_id);
+                    machineChart.data.datasets[0].data = machineData.map(m => m.units_produced);
+                    machineChart.data.datasets[1].data = machineData.map(m => m.defective_units);
+                    machineChart.update('none');
+                } else {
+                    const ctx2 = document.getElementById('machineChart').getContext('2d');
+                    machineChart = new Chart(ctx2, {
+                        type: 'bar',
+                        data: {
+                            labels: machineData.map(m => m.machine_id),
+                            datasets: [{
+                                label: 'Units Produced',
+                                data: machineData.map(m => m.units_produced),
+                                backgroundColor: '#3b82f6',
+                                borderRadius: 6
+                            }, {
+                                label: 'Defective Units',
+                                data: machineData.map(m => m.defective_units),
+                                backgroundColor: '#ef4444',
+                                borderRadius: 6
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: true,
+                            animation: { duration: 500 },
+                            plugins: {
+                                legend: { 
+                                    display: true,
+                                    labels: { color: '#9ca3af', padding: 15 }
+                                }
+                            },
+                            scales: {
+                                y: { 
+                                    beginAtZero: true,
+                                    grid: { color: '#2a2f4a' },
+                                    ticks: { color: '#9ca3af' }
+                                },
+                                x: { 
+                                    grid: { display: false },
+                                    ticks: { color: '#9ca3af' }
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+        }
+
+        function startRefreshTimer() {
+            if (refreshTimer) clearTimeout(refreshTimer);
+            if (countdownInterval) clearInterval(countdownInterval);
+            
+            if (!autoRefreshEnabled) {
+                document.getElementById('updateInfo').textContent = 'Auto-refresh disabled';
+                return;
+            }
+            
+            let secondsLeft = REFRESH_INTERVAL / 1000;
+            countdownInterval = setInterval(() => {
+                secondsLeft--;
+                const minutes = Math.floor(secondsLeft / 60);
+                const seconds = secondsLeft % 60;
+                document.getElementById('updateInfo').textContent = 
+                    `Next update: ${minutes}:${seconds.toString().padStart(2, '0')}`;
+                
+                if (secondsLeft <= 0) clearInterval(countdownInterval);
+            }, 1000);
+            
+            refreshTimer = setTimeout(() => {
+                if (autoRefreshEnabled) {
+                    loadDashboardData();
+                    startRefreshTimer();
+                }
+            }, REFRESH_INTERVAL);
+        }
+
+        async function handleTimeRangeChange() {
+            await loadDashboardData();
+        }
+
+        async function refreshDashboard() {
+            const btn = event.target;
+            try {
+                btn.disabled = true;
+                btn.textContent = 'Refreshing...';
+                await loadDashboardData();
+                showMessage('Dashboard refreshed successfully', 'success');
+                startRefreshTimer();
+            } catch (error) {
+                showMessage('Refresh failed', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Refresh Dashboard';
+            }
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+            event.target.classList.add('active');
+        }
+        
+        function getRiskClass(riskLevel) {
+            const level = riskLevel.toLowerCase();
+            if (level === 'critical') return 'risk-critical';
+            if (level === 'high') return 'risk-high';
+            if (level === 'medium') return 'risk-medium';
+            return 'risk-low';
+        }
+        
+        function getValueClass(value, type) {
+            if (type === 'downtime') {
+                if (value > 40) return 'danger';
+                if (value > 20) return 'warning';
+                return 'success';
+            }
+            if (type === 'confidence') {
+                if (value > 80) return 'success';
+                if (value > 60) return 'info';
+                return 'warning';
+            }
+            if (type === 'defects') {
+                if (value > 5) return 'danger';
+                if (value > 2) return 'warning';
+                return 'success';
+            }
+            return '';
+        }
+        
+        function formatAnalysisText(text) {
+            if (!text) return 'No analysis available';
+            return text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        }
+
+        async function getAIInsights() {
+            const btn = event.target;
+            const content = document.getElementById('aiInsightsContent');
+            const riskBadge = document.getElementById('riskBadge');
+            
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<span class="loading-spinner"></span> Analyzing...';
+            }
+            content.innerHTML = '<div class="empty-state"><div class="loading-spinner" style="width: 40px; height: 40px; border-width: 3px;"></div><p>Processing data with AI...</p></div>';
+            riskBadge.style.display = 'none';
+            
+            try {
+                const days = document.getElementById('timeRange').value;
+                const response = await fetch(`${API_BASE}/api/ai/insights?days=${days}`);
+                const data = await response.json();
+                
+                if (data.error) {
+                    throw new Error(data.message || 'AI insights unavailable');
+                }
+                
+                if (data.ai_insights && data.ai_insights.strategic_insights) {
+                    const insights = data.ai_insights.strategic_insights;
+                    const mlInsights = data.ml_analysis.insights;
+                    const riskLevel = mlInsights?.risk_level || 'Low';
+                    const riskClass = getRiskClass(riskLevel);
+                    
+                    riskBadge.textContent = `${riskLevel} Risk`;
+                    riskBadge.className = `risk-badge ${riskClass}`;
+                    riskBadge.style.display = 'block';
+                    
+                    const html = `
+                        <div class="ai-tabs">
+                            <div class="tabs-header">
+                                <button class="tab-btn active" onclick="switchTab('summary')">Summary</button>
+                                <button class="tab-btn" onclick="switchTab('recommendations')">Recommendations</button>
+                                <button class="tab-btn" onclick="switchTab('analysis')">Analysis</button>
+                            </div>
+                            
+                            <div class="tab-content active" id="tab-summary">
+                                <div class="summary-grid">
+                                    <div class="summary-item">
+                                        <h4>Predicted Downtime</h4>
+                                        <div class="summary-value ${getValueClass(data.ml_analysis.prediction, 'downtime')}">
+                                            ${data.ml_analysis.prediction ? data.ml_analysis.prediction.toFixed(1) : '--'} min
+                                        </div>
+                                        <div class="summary-label">Next shift prediction</div>
+                                    </div>
+                                    <div class="summary-item">
+                                        <h4>Confidence Level</h4>
+                                        <div class="summary-value ${getValueClass(data.ml_analysis.confidence * 100, 'confidence')}">
+                                            ${data.ml_analysis.confidence ? (data.ml_analysis.confidence * 100).toFixed(1) : '--'}%
+                                        </div>
+                                        <div class="summary-label">ML model confidence</div>
+                                    </div>
+                                    <div class="summary-item">
+                                        <h4>Anomalies</h4>
+                                        <div class="summary-value ${getValueClass(mlInsights?.anomalies_detected || 0, 'defects')}">
+                                            ${mlInsights?.anomalies_detected || '0'}
+                                        </div>
+                                        <div class="summary-label">Patterns detected</div>
+                                    </div>
+                                    <div class="summary-item">
+                                        <h4>Risk Level</h4>
+                                        <div class="summary-value ${riskClass.replace('risk-', '')}">
+                                            ${riskLevel}
+                                        </div>
+                                        <div class="summary-label">Overall assessment</div>
+                                    </div>
+                                </div>
+                                
+                                <div style="margin-top: 20px; padding: 16px; background: var(--bg-secondary); border-radius: 8px; border: 1px solid var(--border-color);">
+                                    <h4 style="color: var(--text-muted); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px;">Quick Insight</h4>
+                                    <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.6;">
+                                        ${insights.full_analysis ? insights.full_analysis.split('\n\n')[0].substring(0, 150) + '...' : insights.summary || 'Analysis complete.'}
+                                    </p>
+                                </div>
+                            </div>
+                            
+                            <div class="tab-content" id="tab-recommendations">
+                                <div class="recommendations-list">
+                                    ${mlInsights?.recommendations && mlInsights.recommendations.length > 0 ? 
+                                        mlInsights.recommendations.map(rec => {
+                                            const priorityClass = `priority-${rec.priority.toLowerCase()}`;
+                                            return `
+                                                <div class="insight-card">
+                                                    <span class="insight-priority ${priorityClass}">${rec.priority} Priority</span>
+                                                    <div class="insight-message">${rec.message}</div>
+                                                    <div class="insight-action">Action: ${rec.action}</div>
+                                                </div>
+                                            `;
+                                        }).join('') : 
+                                        '<div class="empty-state" style="padding: 40px 20px;"><p>No recommendations available</p></div>'
+                                    }
+                                </div>
+                            </div>
+                            
+                            <div class="tab-content" id="tab-analysis">
+                                <div class="analysis-content">
+                                    ${insights.full_analysis ? formatAnalysisText(insights.full_analysis) : insights.summary || 'No strategic analysis available.'}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    content.innerHTML = html;
+                    showMessage('AI insights generated successfully', 'success');
+                } else {
+                    throw new Error('Invalid response format');
+                }
+                
+            } catch (error) {
+                console.error('AI insights error:', error);
+                content.innerHTML = `
+                    <div class="empty-state">
+                        <p style="color: var(--danger);">AI insights unavailable</p>
+                        <p style="font-size: 12px; margin-top: 10px;">
+                            ${error.message || 'Failed to load insights'}
+                        </p>
+                    </div>
+                `;
+                showMessage('Failed to load AI insights', 'error');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = 'Generate AI Insights';
+                }
+            }
+        }
+
+        async function downloadReport() {
+            const btn = event.target;
+            try {
+                btn.disabled = true;
+                btn.textContent = 'Generating...';
+                
+                const response = await fetch(`${API_BASE}/api/reports/latest`);
+                
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `Manufacturing_Report_${new Date().toISOString().split('T')[0]}.pdf`;
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    document.body.removeChild(a);
+                    showMessage('Report downloaded successfully', 'success');
+                } else {
+                    throw new Error('Failed to download');
+                }
+            } catch (error) {
+                showMessage('Failed to download report', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Download Report';
+            }
+        }
+
+        function showMessage(message, type = 'error') {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = type === 'error' ? 'error-message' : 'success-message';
+            messageDiv.textContent = message;
+            document.querySelector('.container').insertBefore(messageDiv, document.querySelector('.controls'));
+            setTimeout(() => messageDiv.remove(), 5000);
+        }
+
+        // Auto-refresh toggle
+        document.getElementById('autoRefreshToggle').addEventListener('change', (e) => {
+            autoRefreshEnabled = e.target.checked;
+            if (autoRefreshEnabled) {
+                showMessage('Auto-refresh enabled (every 2 minutes)', 'success');
+                startRefreshTimer();
+            } else {
+                showMessage('Auto-refresh disabled', 'success');
+                if (refreshTimer) clearTimeout(refreshTimer);
+                if (countdownInterval) clearInterval(countdownInterval);
+                document.getElementById('updateInfo').textContent = 'Auto-refresh disabled';
+            }
+        });
+
+        // ========== NEW: TENANT MANAGEMENT FUNCTIONS ==========
+        
+        async function loadTenants() {
+            try {
+                const response = await fetch(`${API_BASE}/api/tenants/list?active_only=true`);
+                const data = await response.json();
+                
+                if (data.tenants) {
+                    tenants = data.tenants;
+                    updateTenantSelector();
+                    updateTenantManagementUI();
+                    updateTenantKPI();
+                }
+            } catch (error) {
+                console.error('Failed to load tenants:', error);
+            }
+        }
+        
+        function updateTenantSelector() {
+            const selector = document.getElementById('tenantSelector');
+            selector.innerHTML = '<option value="default">Default Tenant</option>';
+            
+            tenants.forEach(tenant => {
+                const option = document.createElement('option');
+                option.value = tenant.tenant_id;
+                option.textContent = tenant.tenant_name;
+                if (tenant.tenant_id === currentTenant) {
+                    option.selected = true;
+                }
+                selector.appendChild(option);
+            });
+            
+            // Show selector only if we have tenants
+            selector.style.display = tenants.length > 0 ? 'block' : 'none';
+        }
+        
+        function updateTenantManagementUI() {
+            const container = document.getElementById('tenantManagement');
+            const statsContainer = document.getElementById('tenantStats');
+            const listContainer = document.getElementById('tenantsList');
+            
+            // Show tenant management section
+            container.style.display = 'block';
+            
+            // Update stats
+            const activeTenants = tenants.filter(t => t.is_active).length;
+            const totalTenants = tenants.length;
+            const inactiveTenants = totalTenants - activeTenants;
+            
+            statsContainer.innerHTML = `
+                <div class="tenant-stat-card">
+                    <div class="tenant-stat-value">${totalTenants}</div>
+                    <div class="tenant-stat-label">Total Tenants</div>
+                </div>
+                <div class="tenant-stat-card">
+                    <div class="tenant-stat-value">${activeTenants}</div>
+                    <div class="tenant-stat-label">Active Tenants</div>
+                </div>
+                <div class="tenant-stat-card">
+                    <div class="tenant-stat-value">${inactiveTenants}</div>
+                    <div class="tenant-stat-label">Inactive Tenants</div>
+                </div>
+            `;
+            
+            // Update tenants list
+            listContainer.innerHTML = tenants.map(tenant => `
+                <div class="tenant-card ${tenant.is_active ? 'active' : ''}">
+                    <div class="tenant-card-header">
+                        <div class="tenant-name">${tenant.tenant_name}</div>
+                        <div class="tenant-id">${tenant.tenant_id}</div>
+                    </div>
+                    <div class="tenant-details">
+                        <p><strong>Location:</strong> ${tenant.plant_location || 'Not specified'}</p>
+                        <p><strong>Timezone:</strong> ${tenant.timezone}</p>
+                        <p><strong>Status:</strong> ${tenant.is_active ? 'Active' : 'Inactive'}</p>
+                        <p><strong>Created:</strong> ${new Date(tenant.created_at).toLocaleDateString()}</p>
+                    </div>
+                    <div class="tenant-actions">
+                        <button class="tenant-action-btn" onclick="viewTenantDetails('${tenant.tenant_id}')">View</button>
+                        <button class="tenant-action-btn" onclick="switchToTenantUI('${tenant.tenant_id}')">Switch</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function updateTenantKPI() {
+            document.getElementById('activeTenants').textContent = tenants.filter(t => t.is_active).length;
+        }
+        
+        function showTenantModal() {
+            document.getElementById('tenantManagement').style.display = 'block';
+        }
+        
+        function showCreateTenantModal() {
+            document.getElementById('createTenantModal').style.display = 'flex';
+        }
+        
+        function closeCreateTenantModal() {
+            document.getElementById('createTenantModal').style.display = 'none';
+            // Reset form
+            document.getElementById('tenantId').value = '';
+            document.getElementById('tenantName').value = '';
+            document.getElementById('plantLocation').value = '';
+            document.getElementById('timezone').value = 'UTC';
+            document.getElementById('tenantConfig').value = '';
+        }
+        
+        async function createTenant() {
+            const tenantId = document.getElementById('tenantId').value.trim();
+            const tenantName = document.getElementById('tenantName').value.trim();
+            const plantLocation = document.getElementById('plantLocation').value.trim();
+            const timezone = document.getElementById('timezone').value;
+            const configText = document.getElementById('tenantConfig').value.trim();
+            
+            if (!tenantId || !tenantName) {
+                showMessage('Tenant ID and Name are required', 'error');
+                return;
+            }
+            
+            let config = {};
+            try {
+                if (configText) {
+                    config = JSON.parse(configText);
+                }
+            } catch (e) {
+                showMessage('Invalid JSON configuration', 'error');
+                return;
+            }
+            
+            const tenantData = {
+                tenant_id: tenantId,
+                tenant_name: tenantName,
+                plant_location: plantLocation || null,
+                timezone: timezone,
+                config: config
+            };
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/tenants/create`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(tenantData)
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showMessage(`Tenant "${tenantName}" created successfully`, 'success');
+                    closeCreateTenantModal();
+                    await loadTenants(); // Refresh the list
+                } else {
+                    showMessage(result.detail || 'Failed to create tenant', 'error');
+                }
+            } catch (error) {
+                showMessage('Failed to create tenant: ' + error.message, 'error');
+            }
+        }
+        
+        async function viewTenantDetails(tenantId) {
+            try {
+                const response = await fetch(`${API_BASE}/api/tenants/list`);
+                const data = await response.json();
+                
+                const tenant = data.tenants?.find(t => t.tenant_id === tenantId);
+                if (!tenant) {
+                    showMessage('Tenant not found', 'error');
+                    return;
+                }
+                
+                // Populate modal with tenant details
+                document.getElementById('tenantDetailsTitle').textContent = tenant.tenant_name;
+                document.getElementById('detailsTenantId').value = tenant.tenant_id;
+                document.getElementById('detailsTenantName').value = tenant.tenant_name;
+                document.getElementById('detailsPlantLocation').value = tenant.plant_location || 'Not specified';
+                document.getElementById('detailsTimezone').value = tenant.timezone;
+                document.getElementById('detailsCreatedAt').value = new Date(tenant.created_at).toLocaleString();
+                document.getElementById('detailsStatus').value = tenant.is_active ? 'Active' : 'Inactive';
+                
+                // Store current tenant ID for modal actions
+                document.getElementById('tenantDetailsModal').dataset.tenantId = tenantId;
+                document.getElementById('tenantDetailsModal').style.display = 'flex';
+            } catch (error) {
+                showMessage('Failed to load tenant details', 'error');
+            }
+        }
+        
+        function closeTenantDetailsModal() {
+            document.getElementById('tenantDetailsModal').style.display = 'none';
+        }
+        
+        function switchToTenantUI(tenantId) {
+            currentTenant = tenantId;
+            updateTenantSelector();
+            
+            // Update header to show current tenant
+            const headerTitle = document.querySelector('h1');
+            const tenant = tenants.find(t => t.tenant_id === tenantId);
+            if (tenant) {
+                headerTitle.textContent = `${tenant.tenant_name} - Analytics Dashboard`;
+            }
+            
+            // Refresh dashboard data for selected tenant
+            loadDashboardData();
+            showMessage(`Switched to tenant: ${tenant?.tenant_name || tenantId}`, 'success');
+        }
+        
+        async function switchToTenant() {
+            const tenantId = document.getElementById('tenantDetailsModal').dataset.tenantId;
+            switchToTenantUI(tenantId);
+            closeTenantDetailsModal();
+        }
+        
+        async function migrateLegacyData() {
+            const tenantId = document.getElementById('tenantDetailsModal').dataset.tenantId;
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/tenants/${tenantId}/migrate-legacy-data`, {
+                    method: 'POST'
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showMessage(result.message || 'Legacy data migrated successfully', 'success');
+                } else {
+                    showMessage(result.detail || 'Failed to migrate legacy data', 'error');
+                }
+            } catch (error) {
+                showMessage('Failed to migrate legacy data: ' + error.message, 'error');
+            }
+        }
+        
+        function handleTenantChange() {
+            const tenantId = document.getElementById('tenantSelector').value;
+            if (tenantId === 'default') {
+                currentTenant = 'default';
+                document.querySelector('h1').textContent = 'Manufacturing Analytics Dashboard';
+            } else {
+                switchToTenantUI(tenantId);
+            }
+        }
+
+        // ========== NEW: DEEP LEARNING FORECAST FUNCTIONS ==========
+        
+        async function generateDLForecast() {
+            const btn = event.target;
+            const container = document.getElementById('dlForecastContainer');
+            const statsContainer = document.getElementById('forecastStats');
+            
+            container.style.display = 'block';
+            
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = 'Running DL Forecast...';
+            }
+            
+            statsContainer.innerHTML = `
+                <div class="forecast-stat">
+                    <div class="forecast-stat-value">--</div>
+                    <div class="forecast-stat-label">LSTM Prediction</div>
+                </div>
+                <div class="forecast-stat">
+                    <div class="forecast-stat-value">--</div>
+                    <div class="forecast-stat-label">Prophet Prediction</div>
+                </div>
+                <div class="forecast-stat">
+                    <div class="forecast-stat-value">--</div>
+                    <div class="forecast-stat-label">Ensemble Average</div>
+                </div>
+                <div class="forecast-stat">
+                    <div class="forecast-stat-value">--%</div>
+                    <div class="forecast-stat-label">Model Confidence</div>
+                </div>
+            `;
+            
+            try {
+                const days = document.getElementById('timeRange').value;
+                const response = await fetch(`${API_BASE}/api/forecasting/advanced?days=${days}`);
+                const data = await response.json();
+                
+                if (data.error) {
+                    throw new Error(data.message || 'DL forecast unavailable');
+                }
+                
+                // Update forecast stats
+                const forecastStats = document.querySelectorAll('.forecast-stat-value');
+                if (forecastStats.length >= 4) {
+                    forecastStats[0].textContent = data.lstm_prediction ? 
+                        `${data.lstm_prediction.toFixed(1)} min` : '--';
+                    forecastStats[1].textContent = data.prophet_prediction ? 
+                        `${data.prophet_prediction.toFixed(1)} min` : '--';
+                    forecastStats[2].textContent = data.ensemble_prediction ? 
+                        `${data.ensemble_prediction.toFixed(1)} min` : '--';
+                    forecastStats[3].textContent = data.model_confidence_score ? 
+                        `${(data.model_confidence_score * 100).toFixed(1)}%` : '--';
+                    
+                    // Update DL confidence in KPI
+                    document.getElementById('dlConfidence').textContent = 
+                        data.model_confidence_score ? `${(data.model_confidence_score * 100).toFixed(1)}%` : '--';
+                }
+                
+                // Create forecast chart
+                createForecastChart(data);
+                
+                showMessage('Deep Learning forecast generated successfully', 'success');
+                
+            } catch (error) {
+                console.error('DL forecast error:', error);
+                statsContainer.innerHTML = `
+                    <div class="forecast-stat" style="grid-column: 1 / -1; text-align: center;">
+                        <div class="forecast-stat-value" style="color: var(--danger);">DL Forecast Unavailable</div>
+                        <div class="forecast-stat-label">${error.message || 'Failed to generate forecast'}</div>
+                    </div>
+                `;
+                showMessage('Failed to generate DL forecast', 'error');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = 'Run DL Forecast';
+                }
+            }
+        }
+        
+function createForecastChart(forecastData) {
+    const ctx = document.getElementById('forecastChart').getContext('2d');
+    
+    if (forecastChart) {
+        forecastChart.destroy();
+    }
+    
+    // Use actual data from API
+    const historicalData = forecastData.historical_data || [];
+    const lstmForecast = forecastData.lstm_forecast || [];
+    const prophetForecast = forecastData.prophet_forecast || [];
+    const ensembleForecast = forecastData.ensemble_forecast || [];
+    const forecastPeriods = forecastData.forecast_periods || 7;
+    
+    const labels = [
+        ...historicalData.map((_, i) => `Day ${i + 1}`),
+        ...Array(forecastPeriods).fill().map((_, i) => `F ${i + 1}`)
+    ];
+    
+    forecastChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: 'Historical Downtime',
+                    data: [...historicalData, ...Array(forecastPeriods).fill(null)],
+                    borderColor: '#3b82f6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    borderWidth: 2,
+                    tension: 0.4,
+                    fill: true
+                },
+                {
+                    label: 'LSTM Forecast',
+                    data: [...Array(historicalData.length - 1).fill(null), 
+                           historicalData[historicalData.length - 1], 
+                           ...lstmForecast],
+                    borderColor: '#10b981',
+                    borderWidth: 2,
+                    borderDash: [5, 5],
+                    tension: 0.4
+                },
+                {
+                    label: 'Prophet Forecast',
+                    data: [...Array(historicalData.length - 1).fill(null), 
+                           historicalData[historicalData.length - 1], 
+                           ...prophetForecast],
+                    borderColor: '#f59e0b',
+                    borderWidth: 2,
+                    borderDash: [5, 5],
+                    tension: 0.4
+                },
+                {
+                    label: 'Ensemble Forecast',
+                    data: [...Array(historicalData.length - 1).fill(null), 
+                           historicalData[historicalData.length - 1], 
+                           ...ensembleForecast],
+                    borderColor: '#8b5cf6',
+                    borderWidth: 3,
+                    tension: 0.4
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            animation: { duration: 1000 },
+            plugins: {
+                legend: { 
+                    display: true,
+                    labels: { 
+                        color: '#9ca3af',
+                        padding: 15,
+                        font: { size: 12 }
+                    }
+                },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false
+                }
+            },
+            scales: {
+                y: { 
+                    beginAtZero: true,
+                    grid: { color: '#2a2f4a' },
+                    ticks: { color: '#9ca3af' },
+                    title: {
+                        display: true,
+                        text: 'Downtime (minutes)',
+                        color: '#9ca3af'
+                    }
+                },
+                x: { 
+                    grid: { display: false },
+                    ticks: { color: '#9ca3af' },
+                    title: {
+                        display: true,
+                        text: 'Time Period',
+                        color: '#9ca3af'
+                    }
+                }
+            }
+        }
+    });
+}
+
+        // Initialize on page load
+        window.onload = async () => {
+            console.log('Initializing Manufacturing Analytics Dashboard...');
+            connectWebSocket();
+            
+            // Load tenants first
+            await loadTenants();
+            
+            // Then load dashboard data
+            await loadDashboardData();
+            
+            startRefreshTimer();
+            console.log('Dashboard initialized successfully');
+        };
+        
+        window.onbeforeunload = () => {
+            if (ws) ws.close();
+            if (refreshTimer) clearTimeout(refreshTimer);
+            if (countdownInterval) clearInterval(countdownInterval);
+        };
+    </script>
+</body>
+</html>

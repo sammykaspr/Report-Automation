@@ -1,0 +1,9 @@
+.env
+data/processed
+reports/excel/*
+reports/pdf/*
+reports/*.png
+reports/*.txt
+src/__pycache__
+__pycache__
+nginx/logs/
